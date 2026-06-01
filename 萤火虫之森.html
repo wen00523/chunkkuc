@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>萤火虫之森</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
+        a { display: inline-block; margin: 20px; padding: 8px 16px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>这是萤火虫之森</h1>
+    <p>这里是萤火虫之森的内容。</p>
+    <a href="main.html">← 返回情绪花园</a>
+</body>
+</html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>萤火虫森林 - 杂念消散</title>
+    <style>
+        :root {
+            --bg: #0a0d1a;
+            --panel-bg: rgba(15, 18, 35, 0.85);
+            --text: #e8e0d0;
+            --gold: #f0c060;
+            --gold-light: #ffe8b0;
+            --input-bg: rgba(30, 25, 40, 0.75);
+            --border: rgba(180, 150, 100, 0.3);
+            --glow: rgba(240, 180, 70, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background: #060a16;
+            font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Serif SC', serif;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+            position: relative;
+        }
+
+        /* 画布层 */
+        #forestCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* 底部输入面板 */
+        .input-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+            padding: 12px 16px;
+            padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
+            background: linear-gradient(to top,
+                    rgba(10, 13, 26, 0.95) 0%,
+                    rgba(10, 13, 26, 0.85) 60%,
+                    rgba(10, 13, 26, 0) 100%);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            background: var(--input-bg);
+            border-radius: 28px;
+            border: 1.5px solid var(--border);
+            padding: 4px 6px 4px 18px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            transition: all 0.35s ease;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .input-wrapper:focus-within {
+            border-color: rgba(220, 170, 90, 0.6);
+            box-shadow: 0 0 30px rgba(240, 180, 70, 0.15), 0 2px 20px rgba(0, 0, 0, 0.3);
+            background: rgba(35, 28, 45, 0.85);
+        }
+
+        #thoughtInput {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #e8dcc8;
+            font-size: 15px;
+            padding: 10px 0;
+            font-family: inherit;
+            letter-spacing: 0.5px;
+            min-width: 0;
+            caret-color: #f0c060;
+        }
+
+        #thoughtInput::placeholder {
+            color: rgba(180, 160, 130, 0.5);
+            font-style: italic;
+            letter-spacing: 1px;
+            font-size: 14px;
+        }
+
+        /* 掌心发送按钮 */
+        .palm-btn {
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            border-radius: 50%;
+            border: none;
+            background: radial-gradient(circle at 35% 30%,
+                    rgba(255, 210, 120, 0.9) 0%,
+                    rgba(220, 150, 50, 0.7) 30%,
+                    rgba(180, 100, 20, 0.5) 60%,
+                    rgba(120, 60, 10, 0.3) 100%);
+            cursor: pointer;
+            position: relative;
+            box-shadow:
+                0 0 20px rgba(240, 180, 60, 0.5),
+                0 0 50px rgba(240, 160, 40, 0.3),
+                0 0 80px rgba(220, 140, 30, 0.15),
+                inset 0 0 15px rgba(255, 220, 140, 0.4);
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: palmPulse 3s ease-in-out infinite;
+        }
+
+        .palm-btn:active {
+            transform: scale(1.15);
+            box-shadow:
+                0 0 35px rgba(255, 200, 80, 0.8),
+                0 0 70px rgba(255, 170, 50, 0.5),
+                0 0 120px rgba(240, 150, 30, 0.3),
+                inset 0 0 25px rgba(255, 230, 160, 0.6);
+            transition: all 0.08s ease;
+        }
+
+        .palm-btn::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 240, 200, 0.6) 0%, transparent 70%);
+            animation: glowBreath 2s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes palmPulse {
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(240, 180, 60, 0.5), 0 0 50px rgba(240, 160, 40, 0.3), 0 0 80px rgba(220, 140, 30, 0.15), inset 0 0 15px rgba(255, 220, 140, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 28px rgba(240, 180, 60, 0.65), 0 0 60px rgba(240, 160, 40, 0.4), 0 0 95px rgba(220, 140, 30, 0.22), inset 0 0 20px rgba(255, 220, 140, 0.5);
+            }
+        }
+
+        @keyframes glowBreath {
+            0%,
+            100% {
+                opacity: 0.5;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.85;
+                transform: scale(1.3);
+            }
+        }
+
+        .palm-btn svg {
+            width: 18px;
+            height: 18px;
+            pointer-events: none;
+            position: relative;
+            z-index: 1;
+            filter: drop-shadow(0 0 4px rgba(255, 200, 100, 0.7));
+        }
+
+        /* 提示文字 */
+        .hint-text {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            color: rgba(200, 180, 150, 0.7);
+            font-size: 15px;
+            letter-spacing: 2px;
+            text-align: center;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+            line-height: 1.8;
+        }
+
+        .hint-text.fading {
+            opacity: 0;
+        }
+
+        /* 统计小标 */
+        .stats-badge {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 8;
+            color: rgba(200, 170, 120, 0.7);
+            font-size: 12px;
+            letter-spacing: 1px;
+            pointer-events: none;
+            text-align: right;
+            line-height: 1.6;
+            transition: opacity 0.5s;
+        }
+
+        /* 响应式 */
+        @media (max-width: 360px) {
+            .input-panel {
+                padding: 8px 10px;
+                padding-bottom: max(8px, env(safe-area-inset-bottom, 8px));
+                gap: 6px;
+            }
+            .input-wrapper {
+                padding: 3px 4px 3px 14px;
+                border-radius: 24px;
+            }
+            #thoughtInput {
+                font-size: 14px;
+                padding: 8px 0;
+            }
+            .palm-btn {
+                width: 38px;
+                height: 38px;
+                min-width: 38px;
+            }
+            .palm-btn svg {
+                width: 15px;
+                height: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 森林画布 -->
+    <canvas id="forestCanvas"></canvas>
+
+    <!-- 首次引导提示 -->
+    <div class="hint-text" id="hintText">
+        写下今日的杂念<br>让它化作萤火虫飞向森林深处 ✨
+    </div>
+
+    <!-- 统计徽章 -->
+    <div class="stats-badge" id="statsBadge" style="opacity:0;">
+        <span id="fireflyCount">0</span> 只萤火虫<br>
+        <span id="releasedCount">0</span> 已释然
+    </div>
+
+    <!-- 底部输入面板 -->
+    <div class="input-panel" id="inputPanel">
+        <div class="input-wrapper">
+            <input
+            type="text"
+            id="thoughtInput"
+            placeholder="写下杂念..."
+            maxlength="120"
+            autocomplete="off"
+            >
+        </div>
+        <button class="palm-btn" id="sendBtn" aria-label="放飞萤火虫">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="10" r="3" fill="rgba(255,220,140,0.9)"/>
+                <ellipse cx="12" cy="16" rx="5" ry="3" fill="rgba(255,200,100,0.5)"/>
+                <path d="M12 7V3M10 5l2-2 2 2" stroke="rgba(255,220,150,0.8)" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="12" cy="10" r="8" fill="rgba(255,240,180,0.15)"/>
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        (function() {
+            // ==================== DOM 元素 ====================
+            const canvas = document.getElementById('forestCanvas');
+            const ctx = canvas.getContext('2d');
+            const thoughtInput = document.getElementById('thoughtInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const hintText = document.getElementById('hintText');
+            const statsBadge = document.getElementById('statsBadge');
+            const fireflyCountEl = document.getElementById('fireflyCount');
+            const releasedCountEl = document.getElementById('releasedCount');
+
+            // ==================== 状态变量 ====================
+            let windowWidth = window.innerWidth;
+            let windowHeight = window.innerHeight;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2); // 限制像素比以保证性能
+
+            // 萤火虫数组
+            let fireflies = [];
+            // 活跃气泡数组
+            let activeBubbles = [];
+            // 星星数组
+            let stars = [];
+            // 树影数据
+            let trees = [];
+            // 地面起伏数据
+            let groundPoints = [];
+
+            // 掌心脉冲
+            let palmGlowIntensity = 0;
+            let palmGlowTarget = 0;
+
+            // 统计
+            let totalCreated = 0;
+            let totalReleased = 0;
+
+            // 动画相关
+            let animationId = null;
+            let lastTime = 0;
+            let globalTime = 0;
+
+            // 引导文字
+            let hintOpacity = 1;
+            let hintTargetOpacity = 1;
+
+            // 粒子（萤火虫散发的微粒）
+            let ambientParticles = [];
+
+            // ==================== 初始化Canvas ====================
+            function setupCanvas() {
+                windowWidth = window.innerWidth;
+                windowHeight = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                canvas.width = windowWidth * dpr;
+                canvas.height = windowHeight * dpr;
+                canvas.style.width = windowWidth + 'px';
+                canvas.style.height = windowHeight + 'px';
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.scale(dpr, dpr);
+            }
+
+            // ==================== 生成场景数据 ====================
+            function generateStars() {
+                stars = [];
+                const count = Math.floor((windowWidth * windowHeight) / 8000);
+                for (let i = 0; i < count; i++) {
+                    stars.push({
+                        x: Math.random() * windowWidth,
+                        y: Math.random() * windowHeight * 0.65,
+                        radius: Math.random() * 1.8 + 0.3,
+                        twinkleSpeed: Math.random() * 0.02 + 0.005,
+                        twinklePhase: Math.random() * Math.PI * 2,
+                        baseOpacity: Math.random() * 0.5 + 0.35,
+                    });
+                }
+            }
+
+            function generateTrees() {
+                trees = [];
+                const horizonY = windowHeight * 0.58;
+
+                // 远景树（小，密集）
+                const farTreeCount = Math.floor(windowWidth / 40);
+                for (let i = 0; i < farTreeCount; i++) {
+                    const x = (i / farTreeCount) * windowWidth + (Math.random() - 0.5) * 30;
+                    const scale = Math.random() * 0.35 + 0.25;
+                    trees.push({
+                        x,
+                        baseY: horizonY + Math.random() * 25 - 10,
+                        scale,
+                        layer: 'far',
+                        swayPhase: Math.random() * Math.PI * 2,
+                        swaySpeed: Math.random() * 0.003 + 0.001,
+                        swayAmp: Math.random() * 3 + 1,
+                    });
+                }
+
+                // 中景树
+                const midTreeCount = Math.floor(windowWidth / 80);
+                for (let i = 0; i < midTreeCount; i++) {
+                    const x = (i / midTreeCount) * windowWidth + (Math.random() - 0.5) * 60;
+                    const scale = Math.random() * 0.6 + 0.4;
+                    trees.push({
+                        x,
+                        baseY: horizonY + Math.random() * 40 - 5,
+                        scale,
+                        layer: 'mid',
+                        swayPhase: Math.random() * Math.PI * 2,
+                        swaySpeed: Math.random() * 0.004 + 0.002,
+                        swayAmp: Math.random() * 5 + 2,
+                    });
+                }
+
+                // 近景树（大，屏幕两侧）
+                const nearTreeCount = Math.floor(windowWidth / 120) + 2;
+                for (let i = 0; i < nearTreeCount; i++) {
+                    const x = i < nearTreeCount / 2 ?
+                        Math.random() * windowWidth * 0.25 :
+                        windowWidth * 0.75 + Math.random() * windowWidth * 0.25;
+                    const scale = Math.random() * 1.0 + 0.7;
+                    trees.push({
+                        x,
+                        baseY: horizonY + Math.random() * 60 + 20,
+                        scale,
+                        layer: 'near',
+                        swayPhase: Math.random() * Math.PI * 2,
+                        swaySpeed: Math.random() * 0.006 + 0.003,
+                        swayAmp: Math.random() * 8 + 4,
+                    });
+                }
+            }
+
+            function generateGroundPoints() {
+                groundPoints = [];
+                const horizonY = windowHeight * 0.58;
+                const segments = Math.floor(windowWidth / 15);
+                for (let i = 0; i <= segments; i++) {
+                    const x = (i / segments) * windowWidth;
+                    const y = horizonY + Math.sin(i * 0.4) * 18 + Math.sin(i * 0.9) * 10 + Math.sin(i * 1.7) * 6;
+                    groundPoints.push({ x, y });
+                }
+            }
+
+            // ==================== 绘制函数 ====================
+            function drawSkyGradient() {
+                const grad = ctx.createLinearGradient(0, 0, 0, windowHeight);
+                grad.addColorStop(0, '#060d2a');
+                grad.addColorStop(0.3, '#0b1a3d');
+                grad.addColorStop(0.55, '#0f1f3a');
+                grad.addColorStop(0.7, '#111d30');
+                grad.addColorStop(0.85, '#0e1824');
+                grad.addColorStop(1, '#0a1018');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, windowWidth, windowHeight);
+            }
+
+            function drawStars() {
+                for (const star of stars) {
+                    const opacity = star.baseOpacity +
+                        Math.sin(globalTime * star.twinkleSpeed + star.twinklePhase) * 0.3;
+                    const alpha = Math.max(0.1, Math.min(1, opacity));
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(210,220,255,${alpha})`;
+                    ctx.fill();
+
+                    // 亮星加光晕
+                    if (star.radius > 1.2 && alpha > 0.55) {
+                        const glowGrad = ctx.createRadialGradient(star.x, star.y, 0, star.x, star.y, star.radius * 4);
+                        glowGrad.addColorStop(0, `rgba(200,210,255,${alpha * 0.5})`);
+                        glowGrad.addColorStop(1, 'rgba(200,210,255,0)');
+                        ctx.beginPath();
+                        ctx.arc(star.x, star.y, star.radius * 4, 0, Math.PI * 2);
+                        ctx.fillStyle = glowGrad;
+                        ctx.fill();
+                    }
+                }
+            }
+
+            function drawTree(tree) {
+                const sway = Math.sin(globalTime * tree.swaySpeed + tree.swayPhase) * tree.swayAmp;
+                const x = tree.x + sway;
+                const baseY = tree.baseY;
+                const s = tree.scale;
+
+                ctx.save();
+                ctx.translate(x, baseY);
+
+                // 树干
+                const trunkWidth = 6 * s;
+                const trunkHeight = 55 * s;
+                const trunkGrad = ctx.createLinearGradient(0, -trunkHeight, 0, 0);
+                if (tree.layer === 'near') {
+                    trunkGrad.addColorStop(0, '#0d1118');
+                    trunkGrad.addColorStop(0.5, '#121a24');
+                    trunkGrad.addColorStop(1, '#1a2230');
+                } else if (tree.layer === 'mid') {
+                    trunkGrad.addColorStop(0, '#0e1622');
+                    trunkGrad.addColorStop(1, '#162030');
+                } else {
+                    trunkGrad.addColorStop(0, '#101a28');
+                    trunkGrad.addColorStop(1, '#15202e');
+                }
+                ctx.fillStyle = trunkGrad;
+                ctx.beginPath();
+                ctx.moveTo(-trunkWidth * 0.5, 0);
+                ctx.lineTo(-trunkWidth * 0.3, -trunkHeight * 0.85);
+                ctx.lineTo(0, -trunkHeight);
+                ctx.lineTo(trunkWidth * 0.35, -trunkHeight * 0.8);
+                ctx.lineTo(trunkWidth * 0.55, 0);
+                ctx.closePath();
+                ctx.fill();
+
+                // 树冠（多个重叠圆形）
+                const crownBaseY = -trunkHeight * 0.7;
+                const crownRadius = 32 * s;
+                const crownParts = [
+                    { dx: 0, dy: -crownRadius * 0.55, r: crownRadius * 0.85 },
+                    { dx: -crownRadius * 0.55, dy: -crownRadius * 0.15, r: crownRadius * 0.7 },
+                    { dx: crownRadius * 0.5, dy: -crownRadius * 0.1, r: crownRadius * 0.72 },
+                    { dx: -crownRadius * 0.25, dy: -crownRadius * 0.75, r: crownRadius * 0.6 },
+                    { dx: crownRadius * 0.2, dy: -crownRadius * 0.7, r: crownRadius * 0.58 },
+                    { dx: 0, dy: crownRadius * 0.1, r: crownRadius * 0.75 },
+                ];
+
+                for (const part of crownParts) {
+                    const cx = part.dx;
+                    const cy = crownBaseY + part.dy;
+                    const r = part.r;
+                    const crownGrad = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.25, r * 0.1, cx, cy, r);
+                    if (tree.layer === 'near') {
+                        crownGrad.addColorStop(0, '#182838');
+                        crownGrad.addColorStop(0.6, '#0e1a26');
+                        crownGrad.addColorStop(1, '#060d15');
+                    } else if (tree.layer === 'mid') {
+                        crownGrad.addColorStop(0, '#142430');
+                        crownGrad.addColorStop(1, '#0a1520');
+                    } else {
+                        crownGrad.addColorStop(0, '#121e2c');
+                        crownGrad.addColorStop(1, '#0c1824');
+                    }
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.fillStyle = crownGrad;
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+
+            function drawAllTrees() {
+                // 按层次排序：far -> mid -> near
+                const sorted = [...trees].sort((a, b) => {
+                    const order = { far: 0, mid: 1, near: 2 };
+                    return order[a.layer] - order[b.layer];
+                });
+                for (const tree of sorted) {
+                    drawTree(tree);
+                }
+            }
+
+            function drawGround() {
+                if (groundPoints.length < 2) return;
+                const horizonY = windowHeight * 0.58;
+                const grad = ctx.createLinearGradient(0, horizonY, 0, windowHeight);
+                grad.addColorStop(0, '#0c1824');
+                grad.addColorStop(0.3, '#0a141e');
+                grad.addColorStop(1, '#060d14');
+
+                ctx.beginPath();
+                ctx.moveTo(groundPoints[0].x, groundPoints[0].y);
+                for (let i = 1; i < groundPoints.length; i++) {
+                    ctx.lineTo(groundPoints[i].x, groundPoints[i].y);
+                }
+                ctx.lineTo(windowWidth, windowHeight);
+                ctx.lineTo(0, windowHeight);
+                ctx.closePath();
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // 地面微光
+                const glowGrad = ctx.createLinearGradient(0, horizonY - 15, 0, horizonY + 30);
+                glowGrad.addColorStop(0, 'rgba(20,40,60,0)');
+                glowGrad.addColorStop(0.5, 'rgba(20,40,55,0.25)');
+                glowGrad.addColorStop(1, 'rgba(15,30,40,0)');
+                ctx.fillStyle = glowGrad;
+                ctx.fillRect(0, horizonY - 15, windowWidth, 45);
+            }
+
+            function drawPalmGlow() {
+                const palmX = windowWidth / 2;
+                const palmY = windowHeight - 52;
+                const intensity = palmGlowIntensity;
+
+                // 柔和光晕
+                const glowGrad = ctx.createRadialGradient(palmX, palmY, 0, palmX, palmY, 60 + intensity * 30);
+                glowGrad.addColorStop(0, `rgba(255,200,120,${0.35 + intensity * 0.5})`);
+                glowGrad.addColorStop(0.3, `rgba(240,170,70,${0.2 + intensity * 0.3})`);
+                glowGrad.addColorStop(0.7, `rgba(200,120,30,${0.05 + intensity * 0.1})`);
+                glowGrad.addColorStop(1, 'rgba(180,80,20,0)');
+                ctx.beginPath();
+                ctx.arc(palmX, palmY, 60 + intensity * 30, 0, Math.PI * 2);
+                ctx.fillStyle = glowGrad;
+                ctx.fill();
+
+                // 内核光点
+                const coreGrad = ctx.createRadialGradient(palmX, palmY, 0, palmX, palmY, 8 + intensity * 5);
+                coreGrad.addColorStop(0, `rgba(255,240,200,${0.8 + intensity * 0.2})`);
+                coreGrad.addColorStop(1, 'rgba(255,200,100,0)');
+                ctx.beginPath();
+                ctx.arc(palmX, palmY, 8 + intensity * 5, 0, Math.PI * 2);
+                ctx.fillStyle = coreGrad;
+                ctx.fill();
+            }
+
+            function drawFirefly(ff) {
+                const { x, y, size, brightness, state, color, emergenceProgress } = ff;
+
+                if (state === 'dissolved') return;
+
+                let alpha = brightness;
+                let drawSize = size;
+
+                if (state === 'emerging') {
+                    alpha = brightness * emergenceProgress;
+                    drawSize = size * (0.3 + emergenceProgress * 0.7);
+                }
+                if (state === 'fading') {
+                    alpha = brightness * (1 - (ff.fadeProgress || 0));
+                    drawSize = size * (1 + (ff.fadeProgress || 0) * 1.5);
+                }
+                if (state === 'highlighted') {
+                    alpha = Math.min(1, brightness * 1.5);
+                    drawSize = size * 1.4;
+                }
+
+                if (alpha < 0.02) return;
+
+                // 外层光晕
+                const outerGlow = ctx.createRadialGradient(x, y, drawSize * 0.5, x, y, drawSize * 6);
+                outerGlow.addColorStop(0, `rgba(${color.r},${color.g},${color.b},${alpha * 0.7})`);
+                outerGlow.addColorStop(0.4, `rgba(${color.r},${color.g},${color.b},${alpha * 0.3})`);
+                outerGlow.addColorStop(1, `rgba(${color.r},${color.g},${color.b},0)`);
+                ctx.beginPath();
+                ctx.arc(x, y, drawSize * 6, 0, Math.PI * 2);
+                ctx.fillStyle = outerGlow;
+                ctx.fill();
+
+                // 中层光晕
+                const midGlow = ctx.createRadialGradient(x, y, drawSize * 0.2, x, y, drawSize * 2.5);
+                midGlow.addColorStop(0, `rgba(255,240,200,${alpha * 0.9})`);
+                midGlow.addColorStop(0.5, `rgba(${color.r},${color.g},${color.b},${alpha * 0.5})`);
+                midGlow.addColorStop(1, `rgba(${color.r},${color.g},${color.b},0)`);
+                ctx.beginPath();
+                ctx.arc(x, y, drawSize * 2.5, 0, Math.PI * 2);
+                ctx.fillStyle = midGlow;
+                ctx.fill();
+
+                // 核心亮点
+                const coreGlow = ctx.createRadialGradient(x, y, 0, x, y, drawSize);
+                coreGlow.addColorStop(0, `rgba(255,255,230,${alpha})`);
+                coreGlow.addColorStop(0.5, `rgba(255,230,180,${alpha * 0.7})`);
+                coreGlow.addColorStop(1, `rgba(240,200,120,0)`);
+                ctx.beginPath();
+                ctx.arc(x, y, drawSize, 0, Math.PI * 2);
+                ctx.fillStyle = coreGlow;
+                ctx.fill();
+            }
+
+            function drawBubble(bubble) {
+                const { x, y, text, progress, alpha } = bubble;
+                if (alpha < 0.01) return;
+
+                const bubbleAlpha = alpha;
+                const fontSize = Math.min(15, windowWidth / 25);
+                ctx.font = `${fontSize}px "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Serif SC",serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // 测量文字
+                const lines = wrapText(ctx, text, windowWidth * 0.65);
+                const lineHeight = fontSize * 1.6;
+                const totalHeight = lines.length * lineHeight;
+                const maxLineWidth = Math.max(...lines.map(l => ctx.measureText(l).width));
+                const bubbleWidth = maxLineWidth + fontSize * 2.5;
+                const bubbleHeight = totalHeight + fontSize * 1.8;
+                const bubbleX = x;
+                const bubbleY = y - bubbleHeight / 2;
+
+                // 气泡背景
+                const rx = fontSize * 1.2;
+                const ry = fontSize * 1.2;
+                ctx.beginPath();
+                ctx.moveTo(bubbleX - bubbleWidth / 2 + rx, bubbleY);
+                ctx.lineTo(bubbleX + bubbleWidth / 2 - rx, bubbleY);
+                ctx.arcTo(bubbleX + bubbleWidth / 2, bubbleY, bubbleX + bubbleWidth / 2, bubbleY + ry, rx);
+                ctx.lineTo(bubbleX + bubbleWidth / 2, bubbleY + bubbleHeight - ry);
+                ctx.arcTo(bubbleX + bubbleWidth / 2, bubbleY + bubbleHeight, bubbleX + bubbleWidth / 2 - rx, bubbleY +
+                    bubbleHeight, rx);
+                ctx.lineTo(bubbleX - bubbleWidth / 2 + rx, bubbleY + bubbleHeight);
+                ctx.arcTo(bubbleX - bubbleWidth / 2, bubbleY + bubbleHeight, bubbleX - bubbleWidth / 2, bubbleY + bubbleHeight -
+                    ry, rx);
+                ctx.lineTo(bubbleX - bubbleWidth / 2, bubbleY + ry);
+                ctx.arcTo(bubbleX - bubbleWidth / 2, bubbleY, bubbleX - bubbleWidth / 2 + rx, bubbleY, rx);
+                ctx.closePath();
+
+                // 气泡填充
+                const bgGrad = ctx.createLinearGradient(bubbleX, bubbleY, bubbleX, bubbleY + bubbleHeight);
+                bgGrad.addColorStop(0, `rgba(25,20,35,${bubbleAlpha * 0.9})`);
+                bgGrad.addColorStop(1, `rgba(18,14,28,${bubbleAlpha * 0.92})`);
+                ctx.fillStyle = bgGrad;
+                ctx.fill();
+
+                // 气泡边框光晕
+                ctx.strokeStyle = `rgba(220,180,120,${bubbleAlpha * 0.6})`;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // 外发光
+                const outerGlow = ctx.createRadialGradient(bubbleX, bubbleY + bubbleHeight / 2,
+                    bubbleWidth * 0.5, bubbleX, bubbleY + bubbleHeight / 2, bubbleWidth * 1.1);
+                outerGlow.addColorStop(0, `rgba(240,200,140,${bubbleAlpha * 0.2})`);
+                outerGlow.addColorStop(1, 'rgba(240,200,140,0)');
+                ctx.beginPath();
+                ctx.arc(bubbleX, bubbleY + bubbleHeight / 2, bubbleWidth * 1.1, 0, Math.PI * 2);
+                ctx.fillStyle = outerGlow;
+                ctx.fill();
+
+                // 绘制文字
+                ctx.fillStyle = `rgba(240,220,190,${bubbleAlpha})`;
+                for (let i = 0; i < lines.length; i++) {
+                    const lineY = bubbleY + fontSize * 0.9 + i * lineHeight + lineHeight / 2;
+                    ctx.fillText(lines[i], bubbleX, lineY);
+                }
+
+                // 小尾巴（指向萤火虫）
+                const tailX = bubbleX;
+                const tailY = bubbleY + bubbleHeight;
+                ctx.beginPath();
+                ctx.moveTo(tailX - 6, tailY);
+                ctx.lineTo(tailX + 6, tailY);
+                ctx.lineTo(tailX, tailY + 10);
+                ctx.closePath();
+                ctx.fillStyle = `rgba(25,20,35,${bubbleAlpha * 0.85})`;
+                ctx.fill();
+                ctx.strokeStyle = `rgba(220,180,120,${bubbleAlpha * 0.4})`;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            function wrapText(ctx, text, maxWidth) {
+                const lines = [];
+                let currentLine = '';
+                for (let i = 0; i < text.length; i++) {
+                    const char = text[i];
+                    const testLine = currentLine + char;
+                    const metrics = ctx.measureText(testLine);
+                    if (metrics.width > maxWidth && currentLine.length > 0) {
+                        lines.push(currentLine);
+                        currentLine = char;
+                    } else {
+                        currentLine = testLine;
+                    }
+                }
+                if (currentLine) lines.push(currentLine);
+                if (lines.length === 0) lines.push(text);
+                return lines;
+            }
+
+            function drawAmbientGlow() {
+                // 根据萤火虫数量叠加暖色光晕
+                const activeCount = fireflies.filter(f => f.state !== 'dissolved' && f.state !== 'fading').length;
+                if (activeCount === 0) return;
+                const intensity = Math.min(0.35, activeCount * 0.008);
+                const horizonY = windowHeight * 0.58;
+
+                const glowGrad = ctx.createRadialGradient(
+                    windowWidth / 2, horizonY, windowWidth * 0.3,
+                    windowWidth / 2, horizonY, windowWidth * 1.2
+                );
+                glowGrad.addColorStop(0, `rgba(255,180,80,${intensity})`);
+                glowGrad.addColorStop(0.4, `rgba(240,150,50,${intensity * 0.6})`);
+                glowGrad.addColorStop(0.7, `rgba(200,100,30,${intensity * 0.2})`);
+                glowGrad.addColorStop(1, 'rgba(150,60,20,0)');
+                ctx.fillStyle = glowGrad;
+                ctx.fillRect(0, horizonY - windowHeight * 0.25, windowWidth, windowHeight * 0.55);
+            }
+
+            function drawAmbientParticles() {
+                for (const p of ambientParticles) {
+                    const alpha = p.opacity * (1 - p.lifeProgress);
+                    if (alpha < 0.02) continue;
+                    const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
+                    grad.addColorStop(0, `rgba(255,220,160,${alpha})`);
+                    grad.addColorStop(1, 'rgba(255,200,100,0)');
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                }
+            }
+
+            // ==================== 萤火虫管理 ====================
+            function createFirefly(text) {
+                const palmX = windowWidth / 2;
+                const palmY = windowHeight - 52;
+                const id = Date.now().toString(36) + Math.random().toString(36).substr(2, 6);
+
+                // 目标位置（森林区域）
+                const targetX = Math.random() * windowWidth * 0.8 + windowWidth * 0.1;
+                const targetY = Math.random() * windowHeight * 0.38 + windowHeight * 0.15;
+
+                // 颜色变化
+                const colorVariants = [
+                    { r: 245, g: 210, b: 90 }, // 暖金
+                    { r: 240, g: 220, b: 100 }, // 亮金
+                    { r: 255, g: 195, b: 70 }, // 橙金
+                    { r: 235, g: 215, b: 85 }, // 柔金
+                    { r: 250, g: 205, b: 95 }, // 黄绿金
+                    { r: 230, g: 225, b: 110 }, // 浅金
+                ];
+                const color = colorVariants[Math.floor(Math.random() * colorVariants.length)];
+
+                const firefly = {
+                    id,
+                    text,
+                    x: palmX,
+                    y: palmY,
+                    targetX,
+                    targetY,
+                    homeX: targetX,
+                    homeY: targetY,
+                    size: Math.random() * 2.5 + 2,
+                    brightness: Math.random() * 0.3 + 0.7,
+                    color,
+                    state: 'emerging', // emerging | flying | drifting | highlighted | fading | dissolved
+                    emergenceProgress: 0,
+                    emergenceDuration: 0.6 + Math.random() * 0.4,
+                    flightProgress: 0,
+                    flightDuration: 1.2 + Math.random() * 0.8,
+                    driftPhaseX: Math.random() * Math.PI * 2,
+                    driftPhaseY: Math.random() * Math.PI * 2,
+                    driftSpeedX: Math.random() * 0.4 + 0.2,
+                    driftSpeedY: Math.random() * 0.5 + 0.25,
+                    driftAmpX: Math.random() * 30 + 15,
+                    driftAmpY: Math.random() * 25 + 10,
+                    fadeProgress: 0,
+                    fadeDuration: 2.5 + Math.random() * 1.5,
+                    createdAt: Date.now(),
+                    highlightedTimer: 0,
+                };
+
+                fireflies.push(firefly);
+                totalCreated++;
+                updateStats();
+
+                // 触发掌心脉冲
+                palmGlowTarget = 1;
+
+                // 隐藏引导文字
+                if (hintTargetOpacity > 0.1) {
+                    hintTargetOpacity = 0;
+                }
+
+                // 生成一些环境微粒
+                for (let i = 0; i < 8; i++) {
+                    ambientParticles.push({
+                        x: palmX + (Math.random() - 0.5) * 30,
+                        y: palmY + (Math.random() - 0.5) * 20,
+                        size: Math.random() * 3 + 1,
+                        opacity: Math.random() * 0.6 + 0.4,
+                        lifeProgress: 0,
+                        lifeDuration: 0.8 + Math.random() * 1.2,
+                        vx: (Math.random() - 0.5) * 40,
+                        vy: -Math.random() * 60 - 20,
+                    });
+                }
+
+                // 振动反馈
+                if (navigator.vibrate) {
+                    navigator.vibrate(15);
+                }
+
+                return firefly;
+            }
+
+            function dissolveFirefly(firefly) {
+                if (firefly.state === 'fading' || firefly.state === 'dissolved') return;
+                firefly.state = 'fading';
+                firefly.fadeProgress = 0;
+                firefly.fadeDuration = 2 + Math.random() * 1.5;
+                totalReleased++;
+                updateStats();
+
+                if (navigator.vibrate) {
+                    navigator.vibrate([10, 40, 20]);
+                }
+            }
+
+            function getFireflyAtPosition(tx, ty) {
+                const hitRadius = 28;
+                let closest = null;
+                let closestDist = Infinity;
+
+                for (const ff of fireflies) {
+                    if (ff.state === 'dissolved' || ff.state === 'fading') continue;
+                    const dx = ff.x - tx;
+                    const dy = ff.y - ty;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < hitRadius && dist < closestDist) {
+                        closest = ff;
+                        closestDist = dist;
+                    }
+                }
+                return closest;
+            }
+
+            function showBubbleForFirefly(firefly) {
+                // 转换文本为柔和释然语气
+                const transformedText = transformToGentleTone(firefly.text);
+
+                // 移除该萤火虫的旧气泡
+                activeBubbles = activeBubbles.filter(b => b.fireflyId !== firefly.id);
+
+                activeBubbles.push({
+                    fireflyId: firefly.id,
+                    x: firefly.x,
+                    y: firefly.y - 30,
+                    text: transformedText,
+                    progress: 0,
+                    alpha: 0,
+                    duration: 3.5,
+                    riseSpeed: 18 + Math.random() * 15,
+                });
+
+                // 高亮萤火虫
+                firefly.state = 'highlighted';
+                firefly.highlightedTimer = 0;
+                firefly.highlightedDuration = 1.8;
+            }
+
+            function transformToGentleTone(originalText) {
+                const templates = [
+                    `「${originalText}」\n那些情绪，已经远去了 ✨`,
+                    `曾经写下：\n「${originalText}」\n如今都化作了光 🌿`,
+                    `「${originalText}」\n——都已随风散去 🕊️`,
+                    `那时的你：\n「${originalText}」\n现在，已释然了 🌙`,
+                    `「${originalText}」\n这份感受，已变得温柔 🍃`,
+                ];
+                return templates[Math.floor(Math.random() * templates.length)];
+            }
+
+            function updateStats() {
+                const activeCount = fireflies.filter(f => f.state !== 'dissolved').length;
+                fireflyCountEl.textContent = activeCount;
+                releasedCountEl.textContent = totalReleased;
+                if (activeCount > 0 || totalReleased > 0) {
+                    statsBadge.style.opacity = '1';
+                }
+            }
+
+            // ==================== 动画循环 ====================
+            function update(dt) {
+                const dtSec = Math.min(dt, 0.1); // 防止大帧跳跃
+
+                // 更新全局时间
+                globalTime += dtSec;
+
+                // 掌心脉冲衰减
+                if (palmGlowTarget > 0.01) {
+                    palmGlowIntensity += (palmGlowTarget - palmGlowIntensity) * 8 * dtSec;
+                    if (Math.abs(palmGlowTarget - palmGlowIntensity) < 0.02) {
+                        palmGlowIntensity = palmGlowTarget;
+                        palmGlowTarget = 0;
+                    }
+                } else {
+                    palmGlowIntensity += (0 - palmGlowIntensity) * 3 * dtSec;
+                }
+
+                // 引导文字
+                hintOpacity += (hintTargetOpacity - hintOpacity) * 2 * dtSec;
+                if (Math.abs(hintTargetOpacity - hintOpacity) < 0.005) {
+                    hintOpacity = hintTargetOpacity;
+                }
+                if (hintOpacity < 0.02 && hintText.style.opacity !== '0') {
+                    hintText.classList.add('fading');
+                } else if (hintOpacity > 0.05 && hintText.classList.contains('fading')) {
+                    hintText.classList.remove('fading');
+                }
+                hintText.style.opacity = hintOpacity;
+
+                // 更新萤火虫
+                for (const ff of fireflies) {
+                    switch (ff.state) {
+                        case 'emerging':
+                            ff.emergenceProgress += dtSec / ff.emergenceDuration;
+                            if (ff.emergenceProgress >= 1) {
+                                ff.emergenceProgress = 1;
+                                ff.state = 'flying';
+                                ff.flightProgress = 0;
+                            }
+                            // 从掌心微微上升
+                            ff.y = windowHeight - 52 - ff.emergenceProgress * 15;
+                            ff.x = windowWidth / 2 + Math.sin(ff.emergenceProgress * Math.PI * 2) * 8 * ff
+                                .emergenceProgress;
+                            break;
+
+                        case 'flying':
+                            ff.flightProgress += dtSec / ff.flightDuration;
+                            if (ff.flightProgress >= 1) {
+                                ff.flightProgress = 1;
+                                ff.state = 'drifting';
+                                ff.homeX = ff.targetX;
+                                ff.homeY = ff.targetY;
+                                ff.x = ff.homeX;
+                                ff.y = ff.homeY;
+                            } else {
+                                // 使用缓出曲线 + 弧线
+                                const t = ff.flightProgress;
+                                const ease = 1 - Math.pow(1 - t, 3); // ease-out
+                                const startX = windowWidth / 2;
+                                const startY = windowHeight - 52;
+                                const arcHeight = -60 - Math.random() * 40;
+                                const cx = (startX + ff.targetX) / 2;
+                                const cy = Math.min(startY, ff.targetY) + arcHeight;
+                                // 二次贝塞尔
+                                const u = 1 - ease;
+                                ff.x = u * u * startX + 2 * u * ease * cx + ease * ease * ff.targetX;
+                                ff.y = u * u * startY + 2 * u * ease * cy + ease * ease * ff.targetY;
+                            }
+                            break;
+
+                        case 'drifting':
+                            ff.driftPhaseX += ff.driftSpeedX * dtSec;
+                            ff.driftPhaseY += ff.driftSpeedY * dtSec;
+                            ff.x = ff.homeX + Math.sin(ff.driftPhaseX) * ff.driftAmpX +
+                                Math.cos(ff.driftPhaseY * 1.3) * ff.driftAmpX * 0.5;
+                            ff.y = ff.homeY + Math.cos(ff.driftPhaseY) * ff.driftAmpY +
+                                Math.sin(ff.driftPhaseX * 0.8) * ff.driftAmpY * 0.6;
+                            // 缓慢漂移家园
+                            ff.homeX += Math.sin(globalTime * 0.15 + ff.driftPhaseX) * 0.3 * dtSec;
+                            ff.homeY += Math.cos(globalTime * 0.2 + ff.driftPhaseY) * 0.25 * dtSec;
+                            ff.homeX = Math.max(20, Math.min(windowWidth - 20, ff.homeX));
+                            ff.homeY = Math.max(windowHeight * 0.1, Math.min(windowHeight * 0.55, ff.homeY));
+                            break;
+
+                        case 'highlighted':
+                            ff.highlightedTimer += dtSec;
+                            if (ff.highlightedTimer >= ff.highlightedDuration) {
+                                ff.state = 'drifting';
+                                ff.highlightedTimer = 0;
+                            }
+                            // 高亮时微微上升
+                            ff.y -= 6 * dtSec;
+                            break;
+
+                        case 'fading':
+                            ff.fadeProgress += dtSec / ff.fadeDuration;
+                            ff.y -= 25 * dtSec;
+                            ff.x += Math.sin(ff.fadeProgress * Math.PI * 3) * 15 * dtSec;
+                            if (ff.fadeProgress >= 1) {
+                                ff.state = 'dissolved';
+                                ff.brightness = 0;
+                            }
+                            break;
+                    }
+                }
+
+                // 清理已消散的萤火虫（延迟清理）
+                const now = Date.now();
+                const toRemove = fireflies.filter(
+                    f => f.state === 'dissolved' && now - f.createdAt > 10000
+                );
+                if (toRemove.length > 0) {
+                    fireflies = fireflies.filter(f => !toRemove.includes(f));
+                }
+
+                // 限制萤火虫总数
+                const activeFF = fireflies.filter(f => f.state !== 'dissolved');
+                if (activeFF.length > 80) {
+                    const oldest = activeFF.sort((a, b) => a.createdAt - b.createdAt);
+                    const toDissolve = oldest.slice(0, activeFF.length - 80);
+                    for (const ff of toDissolve) {
+                        if (ff.state !== 'fading' && ff.state !== 'dissolved') {
+                            dissolveFirefly(ff);
+                        }
+                    }
+                }
+
+                // 更新气泡
+                for (const bubble of activeBubbles) {
+                    bubble.progress += dtSec / bubble.duration;
+                    if (bubble.progress < 0.15) {
+                        bubble.alpha = bubble.progress / 0.15;
+                    } else if (bubble.progress < 0.7) {
+                        bubble.alpha = 1;
+                    } else {
+                        bubble.alpha = 1 - (bubble.progress - 0.7) / 0.3;
+                    }
+                    bubble.y -= bubble.riseSpeed * dtSec;
+                    // 跟随萤火虫x位置
+                    const linkedFF = fireflies.find(f => f.id === bubble.fireflyId);
+                    if (linkedFF && linkedFF.state === 'highlighted') {
+                        bubble.x += (linkedFF.x - bubble.x) * 3 * dtSec;
+                    }
+                }
+                // 清理完成的气泡
+                activeBubbles = activeBubbles.filter(b => b.progress < 1 && b.alpha > 0.01);
+
+                // 更新环境微粒
+                for (const p of ambientParticles) {
+                    p.lifeProgress += dtSec / p.lifeDuration;
+                    p.x += p.vx * dtSec;
+                    p.y += p.vy * dtSec;
+                    p.vy += 15 * dtSec; // 微重力
+                }
+                ambientParticles = ambientParticles.filter(p => p.lifeProgress < 1);
+
+                updateStats();
+            }
+
+            function render() {
+                ctx.clearRect(0, 0, windowWidth, windowHeight);
+
+                // 1. 天空
+                drawSkyGradient();
+
+                // 2. 星星
+                drawStars();
+
+                // 3. 远景树
+                const farTrees = trees.filter(t => t.layer === 'far');
+                for (const tree of farTrees) drawTree(tree);
+
+                // 4. 环境光晕（在树之间）
+                drawAmbientGlow();
+
+                // 5. 中景树
+                const midTrees = trees.filter(t => t.layer === 'mid');
+                for (const tree of midTrees) drawTree(tree);
+
+                // 6. 地面
+                drawGround();
+
+                // 7. 近景树
+                const nearTrees = trees.filter(t => t.layer === 'near');
+                for (const tree of nearTrees) drawTree(tree);
+
+                // 8. 环境微粒（在萤火虫下方）
+                drawAmbientParticles();
+
+                // 9. 萤火虫（使用lighter混合模式让光晕叠加）
+                ctx.globalCompositeOperation = 'lighter';
+                const sortedFF = [...fireflies].sort((a, b) => {
+                    const orderA = a.state === 'highlighted' ? 1 : 0;
+                    const orderB = b.state === 'highlighted' ? 1 : 0;
+                    return orderA - orderB;
+                });
+                for (const ff of sortedFF) {
+                    if (ff.state !== 'dissolved') {
+                        drawFirefly(ff);
+                    }
+                }
+                ctx.globalCompositeOperation = 'source-over';
+
+                // 10. 气泡（在萤火虫上方）
+                for (const bubble of activeBubbles) {
+                    drawBubble(bubble);
+                }
+
+                // 11. 掌心光晕
+                drawPalmGlow();
+            }
+
+            function loop(timestamp) {
+                if (!lastTime) lastTime = timestamp;
+                let dt = (timestamp - lastTime) / 1000;
+                if (dt <= 0) dt = 0.016;
+                if (dt > 0.2) dt = 0.2; // 防止大帧跳跃
+                lastTime = timestamp;
+
+                update(dt);
+                render();
+
+                animationId = requestAnimationFrame(loop);
+            }
+
+            // ==================== 事件处理 ====================
+            function handleSend() {
+                const text = thoughtInput.value.trim();
+                if (!text) return;
+
+                // 创建萤火虫
+                createFirefly(text);
+
+                // 清空输入框
+                thoughtInput.value = '';
+                thoughtInput.focus();
+
+                // 保存数据
+                saveData();
+            }
+
+            function handleCanvasTouch(e) {
+                const rect = canvas.getBoundingClientRect();
+                const tx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+                const ty = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+
+                // 检查是否点击了萤火虫
+                const clickedFF = getFireflyAtPosition(tx, ty);
+                if (clickedFF) {
+                    if (clickedFF.state === 'highlighted') {
+                        // 再次点击高亮萤火虫 -> 释然消散
+                        dissolveFirefly(clickedFF);
+                        activeBubbles = activeBubbles.filter(b => b.fireflyId !== clickedFF.id);
+                    } else if (clickedFF.state === 'drifting' || clickedFF.state === 'flying') {
+                        // 点击普通萤火虫 -> 展示气泡
+                        showBubbleForFirefly(clickedFF);
+                    }
+                    saveData();
+                }
+            }
+
+            // 使用指针事件以支持鼠标和触摸
+            canvas.addEventListener('pointerdown', function(e) {
+                // 判断是否在底部输入面板区域（避免误触）
+                const panelTop = windowHeight - 100;
+                if (e.clientY > panelTop) return; // 在输入面板区域，不处理
+                handleCanvasTouch(e);
+            });
+
+            // 发送按钮
+            sendBtn.addEventListener('pointerdown', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                handleSend();
+            });
+
+            // 回车发送
+            thoughtInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSend();
+                }
+            });
+
+            // 窗口大小变化
+            window.addEventListener('resize', function() {
+                setupCanvas();
+                generateStars();
+                generateTrees();
+                generateGroundPoints();
+                // 更新所有萤火虫的home位置约束
+                for (const ff of fireflies) {
+                    ff.homeX = Math.max(20, Math.min(windowWidth - 20, ff.homeX));
+                    ff.homeY = Math.max(windowHeight * 0.1, Math.min(windowHeight * 0.55, ff.homeY));
+                    ff.x = Math.max(0, Math.min(windowWidth, ff.x));
+                    ff.y = Math.max(0, Math.min(windowHeight, ff.y));
+                }
+            });
+
+            // ==================== 数据持久化 ====================
+            function saveData() {
+                try {
+                    const data = {
+                        fireflies: fireflies
+                            .filter(f => f.state !== 'dissolved' && f.state !== 'fading')
+                            .map(f => ({
+                                id: f.id,
+                                text: f.text,
+                                homeX: f.homeX,
+                                homeY: f.homeY,
+                                size: f.size,
+                                brightness: f.brightness,
+                                color: f.color,
+                                driftPhaseX: f.driftPhaseX,
+                                driftPhaseY: f.driftPhaseY,
+                                driftSpeedX: f.driftSpeedX,
+                                driftSpeedY: f.driftSpeedY,
+                                driftAmpX: f.driftAmpX,
+                                driftAmpY: f.driftAmpY,
+                                createdAt: f.createdAt,
+                            })),
+                        totalCreated,
+                        totalReleased,
+                    };
+                    localStorage.setItem('fireflyForest_data', JSON.stringify(data));
+                } catch (e) {
+                    // 存储空间不足，静默失败
+                }
+            }
+
+            function loadData() {
+                try {
+                    const raw = localStorage.getItem('fireflyForest_data');
+                    if (!raw) return false;
+                    const data = JSON.parse(raw);
+                    if (!data.fireflies || !Array.isArray(data.fireflies)) return false;
+
+                    totalCreated = data.totalCreated || 0;
+                    totalReleased = data.totalReleased || 0;
+
+                    const palmX = windowWidth / 2;
+                    const palmY = windowHeight - 52;
+
+                    for (const saved of data.fireflies) {
+                        const firefly = {
+                            id: saved.id,
+                            text: saved.text,
+                            x: saved.homeX || palmX,
+                            y: saved.homeY || palmY,
+                            targetX: saved.homeX,
+                            targetY: saved.homeY,
+                            homeX: saved.homeX,
+                            homeY: saved.homeY,
+                            size: saved.size || 2.5,
+                            brightness: saved.brightness || 0.75,
+                            color: saved.color || { r: 245, g: 210, b: 90 },
+                            state: 'drifting',
+                            emergenceProgress: 1,
+                            emergenceDuration: 0.6,
+                            flightProgress: 1,
+                            flightDuration: 1.5,
+                            driftPhaseX: saved.driftPhaseX || Math.random() * Math.PI * 2,
+                            driftPhaseY: saved.driftPhaseY || Math.random() * Math.PI * 2,
+                            driftSpeedX: saved.driftSpeedX || 0.3,
+                            driftSpeedY: saved.driftSpeedY || 0.35,
+                            driftAmpX: saved.driftAmpX || 20,
+                            driftAmpY: saved.driftAmpY || 15,
+                            fadeProgress: 0,
+                            fadeDuration: 2.5,
+                            createdAt: saved.createdAt || Date.now(),
+                            highlightedTimer: 0,
+                            highlightedDuration: 1.8,
+                        };
+                        fireflies.push(firefly);
+                    }
+
+                    if (fireflies.length > 0) {
+                        hintTargetOpacity = 0;
+                        hintText.style.opacity = '0';
+                        hintText.classList.add('fading');
+                    }
+
+                    updateStats();
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            // 自动保存（定期）
+            let autoSaveTimer = null;
+
+            function startAutoSave() {
+                if (autoSaveTimer) clearInterval(autoSaveTimer);
+                autoSaveTimer = setInterval(() => {
+                    const hasActive = fireflies.some(f => f.state !== 'dissolved');
+                    if (hasActive) saveData();
+                }, 8000);
+            }
+
+            // 页面隐藏时保存
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    saveData();
+                }
+            });
+
+            // ==================== 初始化 ====================
+            function init() {
+                setupCanvas();
+                generateStars();
+                generateTrees();
+                generateGroundPoints();
+
+                // 尝试加载数据
+                const loaded = loadData();
+                if (!loaded) {
+                    hintTargetOpacity = 1;
+                    hintText.style.opacity = '1';
+                    hintText.classList.remove('fading');
+                }
+
+                updateStats();
+                startAutoSave();
+
+                // 启动动画循环
+                lastTime = performance.now();
+                animationId = requestAnimationFrame(loop);
+
+                // 聚焦输入框
+                setTimeout(() => {
+                    thoughtInput.focus();
+                }, 500);
+            }
+
+            // ==================== 清理 ====================
+            function cleanup() {
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+                if (autoSaveTimer) {
+                    clearInterval(autoSaveTimer);
+                    autoSaveTimer = null;
+                }
+                saveData();
+            }
+
+            // 页面卸载时清理
+            window.addEventListener('beforeunload', cleanup);
+            window.addEventListener('pagehide', cleanup);
+
+            // ==================== 启动 ====================
+            init();
+
+            console.log('✨ 萤火虫森林已就绪');
+            console.log('   - 写下杂念，化作萤火虫飞向森林');
+            console.log('   - 轻触萤火虫，听它温柔念出你的话语');
+            console.log('   - 再次轻触，让情绪释然远去');
+            console.log('   🌙 那些情绪，都已远去了...');
+            function transformToGentleTone(originalText) {
+    const templates = [
+        `「${originalText}」\n那些情绪，已经远去了 ✨`,
+        `曾经写下：\n「${originalText}」\n如今都化作了光 🌿`,
+        `「${originalText}」\n——都已随风散去 🕊️`,
+        `那时的你：\n「${originalText}」\n现在，已释然了 🌙`,
+        `「${originalText}」\n这份感受，已变得温柔 🍃`,
+
+        `「${originalText}」\n像萤火一样，轻轻飞走了 🌌`,
+        `「${originalText}」\n被夜风带到了很远的地方 🍂`,
+        `「${originalText}」\n如今再看，只剩一片星光 ⭐`,
+        `「${originalText}」\n它们在森林深处安睡了 🌲`,
+        `「${originalText}」\n已经变成天边的微光 🌠`,
+
+        `「${originalText}」\n原来那些沉重，都能变得轻盈 🪶`,
+        `「${originalText}」\n你比当时更温柔了 🌸`,
+        `「${originalText}」\n那是过去的你，现在你已不同 🌱`,
+        `「${originalText}」\n此刻的你，可以微笑着回看 🌼`,
+        `「${originalText}」\n它们让你更完整，也更自由 🕊️`,
+
+        `「${originalText}」\n像露水一样，在晨光中消散 💧`,
+        `「${originalText}」\n那些字句，已经开成了花 🌻`,
+        `「${originalText}」\n被月光酿成了琥珀色的回忆 🍯`,
+        `「${originalText}」\n不过是一片落叶，已飘远 🍁`,
+        `「${originalText}」\n它们在时间里化成了萤火 💫`,
+
+        `「${originalText}」\n谢谢你来过，现在可以告别了 👋`,
+        `「${originalText}」\n我听见了，也放下了 🤍`,
+        `「${originalText}」\n拥抱那个瞬间，然后继续向前 🚶`,
+        `「${originalText}」\n已经不需要再抓紧了 🌬️`,
+        `「${originalText}」\n轻轻说一声：都过去了 🌄`,
+
+        `「${originalText}」\n你从来都不是一个人 🌿`,
+        `「${originalText}」\n这片森林会替你记得 🦉`,
+        `「${originalText}」\n夜深了，你可以安心休息 🌜`,
+        `「${originalText}」\n那些感受，值得被温柔对待 🕯️`,
+        `「${originalText}」\n今晚的萤火，只为你亮起 💛`,
+    ];
+    return templates[Math.floor(Math.random() * templates.length)];
+}
+        })();
+    </script>
+</body>
+</html>
